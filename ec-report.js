@@ -94,19 +94,53 @@ function memoSortKey(s){
 }
 
 // ── Robot-in テーブルパース ──────────────────────────
+// ヘッダー行を見出し文字列から探し、各列の位置を動的に特定する
+// （列を追加・削除しても固定インデックスが壊れないようにするため）
+function findHeaderRow(rows, markerLabel){
+     for(const r of rows){
+            const cells = Array.from(r.cells);
+            for(const c of cells){
+                     if(c.textContent.trim() === markerLabel) return cells;
+            }
+     }
+     return null;
+}
+function colIndex(cells, label){
+     for(let i=0;i<cells.length;i++){
+            if(cells[i].textContent.trim() === label) return i;
+     }
+     return -1;
+}
 function parseOrders(){
      const table = document.getElementById('data');
      if(!table) return null;
      const rows = Array.from(table.querySelectorAll('tr'));
-     const orderRows = rows.filter(r=>r.cells.length===47);
+     // 「請求金額」を目印にヘッダー行を特定（列順が変わっても追従できる）
+     const headerCells = findHeaderRow(rows, '請求金額');
+     if(!headerCells){
+            alert('ヘッダー行（「請求金額」列）が見つかりませんでした。\nRobot-inの受注一覧画面で実行してください。');
+            return null;
+     }
+     const idxStore = colIndex(headerCells, '店舗');
+     const idxPrice = colIndex(headerCells, '請求金額');
+     const idxShipDate = colIndex(headerCells, '出荷予定日');
+     const idxCompleteDate = colIndex(headerCells, '出荷完了日');
+     const idxMemo = colIndex(headerCells, '受注メモ');
+     if(idxStore<0 || idxPrice<0 || idxMemo<0){
+            alert('必要な列（店舗・請求金額・受注メモ）が見つかりませんでした。\n一覧の列構成が変わった可能性があります。');
+            return null;
+     }
+     // データ行は「ヘッダー行と同じセル数を持つ行」とみなす（47列決め打ちをやめ、列数の増減に追従する）
+     const headerColCount = headerCells.length;
+     const orderRows = rows.filter(r=>r.cells.length===headerColCount);
      const orders = [];
      for(const row of orderRows){
             const c = row.cells;
-            const storeRaw = c[2]?.textContent.trim() || '';
-            const priceRaw = c[8]?.textContent.trim().replace(/,/g,'') || '0';
-            const shipDateRaw = c[9]?.textContent.trim() || '';
-            const completeDateRaw = c[22]?.textContent.trim() || '';
-            const memoRaw = c[23]?.textContent.trim() || '';
+            const storeRaw = c[idxStore]?.textContent.trim() || '';
+            const priceRaw = c[idxPrice]?.textContent.trim().replace(/,/g,'') || '0';
+            const shipDateRaw = idxShipDate>=0 ? (c[idxShipDate]?.textContent.trim() || '') : '';
+            const completeDateRaw = idxCompleteDate>=0 ? (c[idxCompleteDate]?.textContent.trim() || '') : '';
+            const memoRaw = c[idxMemo]?.textContent.trim() || '';
             const memo = fixMemo(memoRaw.replace(/\s*保存\s*$/,'').trim());
 
        let storeKey = null;
