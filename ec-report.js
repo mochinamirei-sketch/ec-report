@@ -186,10 +186,12 @@ function sumBillingAmount(){
             if(billIdx >= 0) break;
      }
      if(billIdx < 0) return null; // 「請求金額」列が見つからない
-     // 注文行（47セル）のその列を合計（カンマ等は除去、数字とマイナスのみ）
-     const orderRows = rows.filter(r=>r.cells.length===47);
+     // 行のセル数では注文行かどうかを判定しない（アイコン専用セルの増減で
+     // 一覧全体の列数が変わるため、47列決め打りは不可）。
+     // ヘッダー行・商品明細の入れ子行はbillIdx列が数値にならないため、
+     // 下の数値抽出と空判定で自然に除外される。
      let total = 0, count = 0;
-     for(const r of orderRows){
+     for(const r of rows){
             const raw = (r.cells[billIdx]?.textContent || '').replace(/[^0-9\-]/g,'');
             if(raw === '' || raw === '-') continue;
             total += parseInt(raw,10) || 0;
