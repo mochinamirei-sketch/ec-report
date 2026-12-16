@@ -130,11 +130,16 @@ function parseOrders(){
             alert('必要な列（店舗・請求金額・受注メモ）が見つかりませんでした。\n一覧の列構成が変わった可能性があります。');
             return null;
      }
-     // データ行は「ヘッダー行と同じセル数を持つ行」とみなす（47列決め打ちをやめ、列数の増減に追従する）
-     const headerColCount = headerCells.length;
-     const orderRows = rows.filter(r=>r.cells.length===headerColCount);
+     // データ行の判定は「セル数が一致するか」ではなく「店舗列が既知の店舗名と一致するか」で行う。
+     // 実際のデータ行には、ヘッダー行には存在しないアイコン専用セルが
+     // （「メール送信」〜「送付先氏名」の間などに）挿入されており、
+     // ヘッダー行とデータ行でセル数が一致しないことがあるため（47列/現行43列決め打ちはどちらも不可）。
+     // 必要な列（店舗・請求金額・出荷予定日・出荷完了日・受注メモ）は
+     // いずれもそのアイコン列より手前にあるため、セル数のズレの影響を受けない。
+     const minCellCount = Math.max(idxStore, idxPrice, idxShipDate, idxCompleteDate, idxMemo) + 1;
+     const candidateRows = rows.filter(r=>r.cells.length>=minCellCount);
      const orders = [];
-     for(const row of orderRows){
+     for(const row of candidateRows){
             const c = row.cells;
             const storeRaw = c[idxStore]?.textContent.trim() || '';
             const priceRaw = c[idxPrice]?.textContent.trim().replace(/,/g,'') || '0';
